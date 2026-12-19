@@ -22,9 +22,10 @@ Maria pastes "Add this to my Spotted alert list … {json}" with the photo attac
 
 ## Daily check
 For each watch:
-1. If a SerpApi key is available (env `SERPAPI_KEY` and serpapi.com reachable), run Google Lens on the photo's public URL
-   `https://raw.githubusercontent.com/ireneluna22/spotted/main/watches/<id>.jpg` (engine=google_lens, country from the watch)
-   and take `visual_matches` that are product/listing pages. These are photo matches, so they count as strong candidates.
+1. Run Google Lens on the photo: `python3 tools/lens.py <id> <country>` (the photo must already be pushed to main).
+   The SerpApi key lives in `/mnt/project-files/spotted-private/serpapi_key`, never in this public repo.
+   Free plan = 250 searches/month: one Lens call per watch per day. If there are more than 8 watches, rotate so each
+   watch gets Lens every few days. Matches with a price or on Vinted/eBay/Depop/shops are strong candidates (photo matches).
 2. Always also run WebSearch (standard) for each of the watch's `queries`: once with `allowed_domains` set to that country's
    Vinted, eBay and `depop.com` (uk: vinted.co.uk / ebay.co.uk; es: vinted.es / ebay.es; etc.), and once unrestricted to catch shop restocks.
 3. Keep only individual item pages (eBay `/itm/`, Vinted `/items/`, Depop `/products/`, a shop's product page).
