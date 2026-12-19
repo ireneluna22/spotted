@@ -1,6 +1,6 @@
 // Spotted service worker: app shell cached for offline, everything same-origin network-first
 // so new alerts and app updates show at once.
-const V = "spotted-v2";
+const V = "spotted-v3";
 const SHELL = ["./", "index.html", "manifest.webmanifest", "icon-192.png", "icon-512.png", "apple-touch-icon.png", "favicon.png"];
 self.addEventListener("install", e => {
   e.waitUntil(caches.open(V).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));
