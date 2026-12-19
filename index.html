@@ -267,10 +267,10 @@ function renderAlerts() {
   if (!groups.size) html += `<div class="empty"><b>No alerts yet</b>Open something in your album and tap “Alert me when it’s listed”.</div>`;
   for (const [wid, items] of groups) {
     const f = finds.find(x => x.id === wid), w = onList(wid);
-    const title = f?.caption || w?.query || "Watched item";
+    const title = f?.caption || w?.label || w?.hint || "Watched item";
     items.sort((a, b) => String(b.found_at).localeCompare(String(a.found_at)));
     html += `<div class="card"><div class="row" style="align-items:center;margin-bottom:6px">
-      ${f ? `<img class="thumb" style="width:40px;height:52px" src="${esc(imgSrc(f))}" alt="">` : ""}
+      ${f || w?.photo ? `<img class="thumb" style="width:40px;height:52px" src="${esc(f ? imgSrc(f) : safeUrl(w.photo))}" alt="">` : ""}
       <div style="flex:1"><b>${esc(title)}</b><div class="hint">${items.length} listing${items.length > 1 ? "s" : ""}</div></div>
       ${f ? `<button class="btn small" data-find="${esc(f.id)}">Open</button>` : ""}</div>
       ${items.map(a => { const u = safeUrl(a.link); return `<a class="alert" ${u ? `href="${esc(u)}" target="_blank" rel="noopener"` : ""}>
@@ -312,16 +312,15 @@ function renderFind() {
     <div class="card stack">
       <h3>Alerts</h3>
       ${f.watch ? `
-        <div>${w ? `<span class="pill ok">On the alert list</span> <span class="hint">checked daily on eBay, Vinted and Depop${w.max_price ? `, up to ${esc(c.cur)}${esc(w.max_price)}` : ""}</span>`
+        <div>${w ? `<span class="pill ok">On the alert list</span> <span class="hint">checked daily against your photo on eBay, Vinted, Depop and shops${w.max_price ? `, up to ${esc(c.cur)}${esc(w.max_price)}` : ""}</span>`
                    : `<span class="pill wait">Not on the alert list yet</span>`}</div>
-        ${!w || w.query !== q || String(w.max_price || "") !== String(f.maxPrice || "") ? `
-          <div class="hint">${w ? "You changed the search since it was added. " : ""}Copy this and paste it to Claude in your Spotted thread. It gets added to the daily check.</div>
+        ${!w || String(w.max_price || "") !== String(f.maxPrice || "") ? `
+          <div class="hint">${w ? "You changed the max price since it was added. " : ""}Tap below, then paste it to Claude in your Spotted thread <b>with this same photo attached</b>. Claude looks for listings that match the photo every day.</div>
           <button class="btn primary" id="copyReq">Copy alert request</button>` : ""}
         <div class="row"><input type="number" id="maxPrice" min="0" inputmode="decimal" placeholder="Max price ${esc(c.cur)} (optional)" value="${esc(f.maxPrice || "")}" style="flex:1"><button class="btn" id="stopWatch">Stop</button></div>
       ` : `
-        <div class="hint">Get told when it turns up second hand or back in stock.</div>
-        <button class="btn primary" id="watchBtn" ${q ? "" : "disabled"}>🔔 Alert me when it’s listed</button>
-        ${q ? "" : `<div class="hint">Add a description first.</div>`}`}
+        <div class="hint">Get told when something that looks like this photo turns up second hand or back in stock.</div>
+        <button class="btn primary" id="watchBtn">🔔 Alert me when it’s listed</button>`}
     </div>
 
     <div class="card">
@@ -367,9 +366,9 @@ async function shareToLens(f) {
 }
 async function copyRequest(f) {
   const c = C();
-  const req = { id: f.id, query: (f.caption || "").trim(), max_price: f.maxPrice || null, currency: c.cur, country, ...(f.imageUrl ? { image_url: f.imageUrl } : {}) };
-  const text = `Add this to my Spotted alert list:\n${JSON.stringify(req)}`;
-  try { await navigator.clipboard.writeText(text); toast("Copied. Paste it to Claude in your Spotted thread"); }
+  const req = { id: f.id, photo: f.imageUrl ? "link" : "attached", ...(f.caption ? { hint: f.caption.trim() } : {}), max_price: f.maxPrice || null, currency: c.cur, country, ...(f.imageUrl ? { image_url: f.imageUrl } : {}) };
+  const text = `Add this to my Spotted alert list (photo ${f.imageUrl ? "linked" : "attached"}):\n${JSON.stringify(req)}`;
+  try { await navigator.clipboard.writeText(text); toast("Copied. Paste it to Claude with the photo"); }
   catch { prompt("Copy this and send it to Claude:", text); }
 }
 
