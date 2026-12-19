@@ -1,0 +1,477 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Spotted</title>
+<meta name="description" content="Save outfits you spot, find where they're sold, and get alerts when they show up on Vinted or eBay.">
+<meta name="theme-color" content="#1f1a17">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="favicon.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Spotted">
+<style>
+:root{--bg:#f6f1ea;--card:#fff;--ink:#1f1a17;--mute:#7a6f66;--line:#e6ddd2;--accent:#d2553a;--accent-ink:#fff;--ok:#2f7d4f;--r:16px}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+button,input,select,textarea{font:inherit;color:inherit}
+a{color:inherit}
+header{position:sticky;top:0;z-index:5;background:var(--bg);padding:calc(env(safe-area-inset-top) + 12px) 16px 8px;display:flex;align-items:center;gap:8px}
+header h1{margin:0;font-size:26px;letter-spacing:-.02em;flex:1}
+header h1 span{color:var(--accent)}
+.iconbtn{border:0;background:transparent;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;cursor:pointer}
+.iconbtn:active{background:var(--line)}
+main{padding:0 16px calc(96px + env(safe-area-inset-bottom));max-width:760px;margin:0 auto}
+nav.tabs{position:fixed;left:0;right:0;bottom:0;z-index:6;background:rgba(246,241,234,.96);backdrop-filter:blur(10px);border-top:1px solid var(--line);display:flex;justify-content:space-around;padding:6px 8px calc(6px + env(safe-area-inset-bottom))}
+nav.tabs button{flex:1;border:0;background:none;padding:6px 0;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:12px;color:var(--mute);cursor:pointer;position:relative}
+nav.tabs button.on{color:var(--ink);font-weight:600}
+nav.tabs .add{flex:0 0 64px}
+nav.tabs .add span.plus{width:52px;height:52px;margin-top:-22px;border-radius:50%;background:var(--accent);color:var(--accent-ink);display:grid;place-items:center;font-size:30px;box-shadow:0 6px 18px rgba(210,85,58,.35)}
+.badge{position:absolute;top:0;left:calc(50% + 6px);background:var(--accent);color:#fff;font-size:11px;font-weight:700;border-radius:10px;padding:0 6px;min-width:18px;text-align:center}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:4px 0 12px;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;border:1px solid var(--line);background:var(--card);border-radius:999px;padding:6px 14px;cursor:pointer;white-space:nowrap}
+.chip.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.tile{position:relative;border:0;padding:0;background:var(--line);border-radius:var(--r);overflow:hidden;aspect-ratio:3/4;cursor:pointer}
+.tile img{width:100%;height:100%;object-fit:cover;display:block}
+.tile .cap{position:absolute;left:0;right:0;bottom:0;padding:24px 10px 8px;background:linear-gradient(transparent,rgba(0,0,0,.65));color:#fff;font-size:13px;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tile .dot{position:absolute;top:8px;right:8px;background:rgba(255,255,255,.92);border-radius:999px;font-size:12px;padding:2px 8px;font-weight:600}
+.empty{text-align:center;color:var(--mute);padding:48px 16px}
+.empty b{display:block;color:var(--ink);font-size:20px;margin-bottom:6px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:14px;margin-bottom:12px}
+.card h3{margin:0 0 8px;font-size:15px;text-transform:uppercase;letter-spacing:.06em;color:var(--mute)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;border:1px solid var(--line);background:var(--card);border-radius:12px;padding:10px 14px;cursor:pointer;text-decoration:none;font-weight:500}
+.btn.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.btn.dark{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.btn.small{padding:6px 10px;font-size:14px;border-radius:10px}
+.btn:disabled{opacity:.5}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+.stack>*+*{margin-top:10px}
+label.f{display:block;font-size:14px;color:var(--mute);margin-bottom:4px}
+input[type=text],input[type=url],input[type=number],select,textarea{width:100%;border:1px solid var(--line);background:#fff;border-radius:12px;padding:10px 12px}
+textarea{resize:vertical;min-height:70px}
+.hero{border-radius:var(--r);overflow:hidden;background:var(--line);margin-bottom:12px}
+.hero img{width:100%;max-height:70vh;object-fit:contain;display:block;background:#2a2420}
+.links{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.links a,.links button{justify-content:flex-start}
+.note{border-top:1px solid var(--line);padding:10px 0}
+.note:first-child{border-top:0;padding-top:0}
+.note small{color:var(--mute)}
+.note a{word-break:break-all}
+.alert{display:flex;gap:12px;align-items:center;border-top:1px solid var(--line);padding:10px 0;text-decoration:none}
+.alert:first-of-type{border-top:0}
+.alert .t{flex:1;min-width:0}
+.alert .t div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.alert small{color:var(--mute)}
+.alert .new{background:var(--accent);color:#fff;font-size:11px;font-weight:700;border-radius:6px;padding:1px 6px;margin-right:6px}
+.alert .price{font-weight:700}
+.thumb{width:52px;height:68px;border-radius:10px;object-fit:cover;background:var(--line);flex:none}
+.pill{display:inline-block;font-size:13px;border-radius:999px;padding:3px 10px;background:var(--line)}
+.pill.ok{background:#dff1e6;color:var(--ok)}
+.pill.wait{background:#fbe6df;color:#a33c24}
+.mute{color:var(--mute)}
+.sheet{position:fixed;inset:0;z-index:20;background:var(--bg);overflow-y:auto;padding:calc(env(safe-area-inset-top) + 8px) 16px calc(24px + env(safe-area-inset-bottom));display:none}
+.sheet.open{display:block}
+.sheet .top{display:flex;align-items:center;gap:8px;margin-bottom:8px;max-width:760px;margin-left:auto;margin-right:auto}
+.sheet .top h2{flex:1;margin:0;font-size:20px}
+.sheet .body{max-width:760px;margin:0 auto}
+.drop{display:block;border:2px dashed var(--line);border-radius:var(--r);background:var(--card);padding:28px 16px;text-align:center;cursor:pointer}
+.drop img{max-width:100%;max-height:50vh;border-radius:12px;display:block;margin:0 auto}
+.toast{position:fixed;left:50%;bottom:calc(96px + env(safe-area-inset-bottom));transform:translateX(-50%) translateY(20px);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;opacity:0;transition:.25s;z-index:30;pointer-events:none;max-width:90vw;text-align:center}
+.toast.show{opacity:1;transform:translateX(-50%)}
+.hint{font-size:14px;color:var(--mute)}
+.check{display:flex;gap:8px;align-items:center;padding:4px 0}
+.check input{width:20px;height:20px}
+details summary{cursor:pointer;color:var(--mute)}
+</style>
+</head>
+<body>
+<header>
+  <h1>Spotted<span>.</span></h1>
+  <button class="iconbtn" id="settingsBtn" aria-label="Settings"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.6 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.6a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>
+</header>
+
+<main id="main"></main>
+
+<nav class="tabs">
+  <button data-tab="album" class="on"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg>Albums</button>
+  <button class="add" id="addBtn" aria-label="Add a photo"><span class="plus">+</span></button>
+  <button data-tab="alerts"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8a6 6 0 1 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg>Alerts<span class="badge" id="badge" hidden></span></button>
+</nav>
+
+<!-- Add a photo -->
+<section class="sheet" id="addSheet" aria-modal="true" role="dialog">
+  <div class="top"><button class="iconbtn" data-close aria-label="Close">✕</button><h2>Spotted something?</h2></div>
+  <div class="body stack">
+    <label class="drop" id="drop">
+      <input type="file" id="file" accept="image/*" hidden>
+      <div id="dropInner"><b>Add a photo or screenshot</b><div class="hint">From your camera roll, e.g. an Instagram screenshot</div></div>
+    </label>
+    <details id="urlBox"><summary>…or paste an image link instead</summary>
+      <div style="margin-top:8px"><input type="url" id="imgUrl" placeholder="https://…/photo.jpg"></div>
+    </details>
+    <div><label class="f" for="caption">What is it? (helps searching)</label><input type="text" id="caption" placeholder="e.g. cream cable knit cardigan, gold buttons"></div>
+    <div><label class="f" for="albumSel">Album</label>
+      <select id="albumSel"></select>
+      <input type="text" id="newAlbum" placeholder="New album name" style="margin-top:8px" hidden>
+    </div>
+    <div><label class="f" for="from">Where did you see it? (optional)</label><input type="text" id="from" placeholder="e.g. @someone on Instagram"></div>
+    <button class="btn primary" id="saveFind" style="width:100%">Save to album</button>
+  </div>
+</section>
+
+<!-- One saved find -->
+<section class="sheet" id="findSheet" aria-modal="true" role="dialog">
+  <div class="top"><button class="iconbtn" data-close aria-label="Back">←</button><h2 id="findTitle">Find</h2><button class="iconbtn" id="delFind" aria-label="Delete">🗑</button></div>
+  <div class="body" id="findBody"></div>
+</section>
+
+<!-- Settings -->
+<section class="sheet" id="setSheet" aria-modal="true" role="dialog">
+  <div class="top"><button class="iconbtn" data-close aria-label="Close">✕</button><h2>Settings</h2></div>
+  <div class="body stack">
+    <div class="card stack">
+      <h3>Shop in</h3>
+      <select id="country"></select>
+      <div class="hint">Sets which Google, Vinted and eBay sites the search buttons open.</div>
+    </div>
+    <div class="card stack">
+      <h3>Backup</h3>
+      <div class="hint">Your albums live only on this phone for now. Save a backup now and then, or before switching phones.</div>
+      <div class="row"><button class="btn" id="exportBtn">Save backup</button><label class="btn">Restore backup<input type="file" id="importFile" accept="application/json,.json" hidden></label></div>
+    </div>
+    <div class="card stack">
+      <h3>Albums</h3>
+      <div id="albumAdmin"></div>
+    </div>
+    <div class="hint" id="ver"></div>
+  </div>
+</section>
+
+<div class="toast" id="toast"></div>
+
+<script>
+"use strict";
+const VERSION = "0.1";
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const safeUrl = u => { if (!u || typeof u !== "string") return ""; try { const x = new URL(u, location.href); return /^https?:$/.test(x.protocol) ? x.href : ""; } catch { return ""; } };
+const uid = () => (crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2));
+const store = { get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch { return d; } }, set(k, v) { localStorage.setItem(k, JSON.stringify(v)); } };
+function toast(msg) { const t = $("toast"); t.textContent = msg; t.classList.add("show"); clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove("show"), 2400); }
+
+/* ---------- Shops per country ---------- */
+const COUNTRIES = {
+  uk: { name: "United Kingdom", google: "google.co.uk", vinted: "vinted.co.uk", ebay: "ebay.co.uk", cur: "£" },
+  es: { name: "España", google: "google.es", vinted: "vinted.es", ebay: "ebay.es", cur: "€" },
+  fr: { name: "France", google: "google.fr", vinted: "vinted.fr", ebay: "ebay.fr", cur: "€" },
+  de: { name: "Deutschland", google: "google.de", vinted: "vinted.de", ebay: "ebay.de", cur: "€" },
+  it: { name: "Italia", google: "google.it", vinted: "vinted.it", ebay: "ebay.it", cur: "€" },
+  nl: { name: "Nederland", google: "google.nl", vinted: "vinted.nl", ebay: "ebay.nl", cur: "€" },
+  ie: { name: "Ireland", google: "google.ie", vinted: "vinted.ie", ebay: "ebay.ie", cur: "€" },
+  us: { name: "United States", google: "google.com", vinted: "vinted.com", ebay: "ebay.com", cur: "$" },
+};
+let country = store.get("sp_country", (navigator.language || "").toLowerCase().startsWith("es") ? "es" : "uk");
+const C = () => COUNTRIES[country] || COUNTRIES.uk;
+function searchLinks(q, max) {
+  const e = encodeURIComponent(q), c = C();
+  return [
+    { k: "shopping", label: "Google Shopping", url: `https://www.${c.google}/search?tbm=shop&q=${e}` },
+    { k: "images", label: "Google Images", url: `https://www.${c.google}/search?tbm=isch&q=${e}` },
+    { k: "vinted", label: "Vinted", url: `https://www.${c.vinted}/catalog?search_text=${e}&order=newest_first${max ? "&price_to=" + max : ""}` },
+    { k: "ebay", label: "eBay", url: `https://www.${c.ebay}/sch/i.html?_nkw=${e}&_sop=10${max ? "&_udhi=" + max : ""}` },
+    { k: "depop", label: "Depop", url: `https://www.depop.com/search/?q=${e}` },
+    { k: "pinterest", label: "Pinterest", url: `https://www.pinterest.com/search/pins/?q=${e}` },
+  ];
+}
+
+/* ---------- Storage: IndexedDB for photos and finds ---------- */
+let db;
+function openDB() {
+  return new Promise((res, rej) => {
+    const r = indexedDB.open("spotted", 1);
+    r.onupgradeneeded = () => { const d = r.result; d.createObjectStore("finds", { keyPath: "id" }); d.createObjectStore("albums", { keyPath: "id" }); };
+    r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error);
+  });
+}
+const tx = (s, m = "readonly") => db.transaction(s, m).objectStore(s);
+const all = s => new Promise((res, rej) => { const r = tx(s).getAll(); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
+const put = (s, v) => new Promise((res, rej) => { const r = tx(s, "readwrite").put(v); r.onsuccess = () => res(v); r.onerror = () => rej(r.error); });
+const del = (s, k) => new Promise((res, rej) => { const r = tx(s, "readwrite").delete(k); r.onsuccess = () => res(); r.onerror = () => rej(r.error); });
+
+let finds = [], albums = [], blobUrls = new Map();
+async function load() {
+  finds = (await all("finds")).sort((a, b) => b.created - a.created);
+  albums = (await all("albums")).sort((a, b) => a.created - b.created);
+  if (!albums.length) { const a = { id: uid(), name: "Wishlist", created: Date.now() }; await put("albums", a); albums = [a]; }
+}
+function imgSrc(f) {
+  if (f.blob) { if (!blobUrls.has(f.id)) blobUrls.set(f.id, URL.createObjectURL(f.blob)); return blobUrls.get(f.id); }
+  return safeUrl(f.imageUrl);
+}
+
+/* Shrink big photos so the phone doesn't fill up */
+async function shrink(file, max = 1400) {
+  try {
+    const bmp = await createImageBitmap(file);
+    const s = Math.min(1, max / Math.max(bmp.width, bmp.height));
+    const cv = document.createElement("canvas"); cv.width = Math.round(bmp.width * s); cv.height = Math.round(bmp.height * s);
+    cv.getContext("2d").drawImage(bmp, 0, 0, cv.width, cv.height);
+    return await new Promise(r => cv.toBlob(b => r(b || file), "image/jpeg", 0.85));
+  } catch { return file; }
+}
+
+/* ---------- Alerts feed written by the scheduled check ---------- */
+let feed = { updated: null, alerts: [] }, watchlist = { watches: [] };
+let seenAlerts = new Set(store.get("sp_seen", []));
+async function getJSON(p) { const r = await fetch(p, { cache: "no-cache" }); if (!r.ok) throw new Error(r.status); return r.json(); }
+async function loadFeed() {
+  try { feed = await getJSON("data/alerts.json"); } catch { feed = { updated: null, alerts: [] }; }
+  try { watchlist = await getJSON("data/watchlist.json"); } catch { watchlist = { watches: [] }; }
+  feed.alerts = Array.isArray(feed.alerts) ? feed.alerts : [];
+  watchlist.watches = Array.isArray(watchlist.watches) ? watchlist.watches : [];
+  updateBadge();
+}
+const unseen = () => feed.alerts.filter(a => !seenAlerts.has(a.id));
+function updateBadge() { const n = unseen().length, b = $("badge"); b.hidden = !n; b.textContent = n > 9 ? "9+" : n; }
+const onList = id => watchlist.watches.find(w => w.id === id);
+
+/* ---------- Views ---------- */
+let tab = "album", albumFilter = store.get("sp_album", "all");
+function render() {
+  document.querySelectorAll("nav.tabs [data-tab]").forEach(b => b.classList.toggle("on", b.dataset.tab === tab));
+  if (tab === "album") renderAlbums(); else renderAlerts();
+}
+function renderAlbums() {
+  if (albumFilter !== "all" && albumFilter !== "watching" && !albums.some(a => a.id === albumFilter)) albumFilter = "all";
+  const list = finds.filter(f => albumFilter === "all" || (albumFilter === "watching" ? f.watch : f.albumId === albumFilter));
+  const chip = (id, label, n) => `<button class="chip ${albumFilter === id ? "on" : ""}" data-album="${esc(id)}">${esc(label)} <span class="mute">${n}</span></button>`;
+  $("main").innerHTML = `
+    <div class="chips">${chip("all", "All", finds.length)}${chip("watching", "🔔 Watching", finds.filter(f => f.watch).length)}${albums.map(a => chip(a.id, a.name, finds.filter(f => f.albumId === a.id).length)).join("")}</div>
+    ${list.length ? `<div class="grid">${list.map(f => `
+      <button class="tile" data-find="${esc(f.id)}">
+        <img src="${esc(imgSrc(f))}" alt="" loading="lazy">
+        ${f.watch ? `<span class="dot">🔔</span>` : ""}
+        ${f.caption ? `<span class="cap">${esc(f.caption)}</span>` : ""}
+      </button>`).join("")}</div>`
+      : `<div class="empty"><b>${finds.length ? "Nothing here yet" : "Save the first thing you spot"}</b>Tap + to add a screenshot of an outfit, then search for it and set an alert.</div>`}`;
+}
+function renderAlerts() {
+  const groups = new Map();
+  for (const a of feed.alerts) { const k = a.watch_id || "other"; if (!groups.has(k)) groups.set(k, []); groups.get(k).push(a); }
+  const updated = feed.updated ? new Date(feed.updated).toLocaleString([], { dateStyle: "medium", timeStyle: "short" }) : null;
+  let html = `<p class="hint">${updated ? `Last checked ${esc(updated)}.` : "No checks have run yet."} New listings for the things you watch show up here.</p>`;
+  if (!groups.size) html += `<div class="empty"><b>No alerts yet</b>Open something in your album and tap “Alert me when it’s listed”.</div>`;
+  for (const [wid, items] of groups) {
+    const f = finds.find(x => x.id === wid), w = onList(wid);
+    const title = f?.caption || w?.query || "Watched item";
+    items.sort((a, b) => String(b.found_at).localeCompare(String(a.found_at)));
+    html += `<div class="card"><div class="row" style="align-items:center;margin-bottom:6px">
+      ${f ? `<img class="thumb" style="width:40px;height:52px" src="${esc(imgSrc(f))}" alt="">` : ""}
+      <div style="flex:1"><b>${esc(title)}</b><div class="hint">${items.length} listing${items.length > 1 ? "s" : ""}</div></div>
+      ${f ? `<button class="btn small" data-find="${esc(f.id)}">Open</button>` : ""}</div>
+      ${items.map(a => { const u = safeUrl(a.link); return `<a class="alert" ${u ? `href="${esc(u)}" target="_blank" rel="noopener"` : ""}>
+        ${safeUrl(a.thumbnail) ? `<img class="thumb" src="${esc(safeUrl(a.thumbnail))}" alt="" loading="lazy">` : ""}
+        <div class="t"><div>${seenAlerts.has(a.id) ? "" : `<span class="new">NEW</span>`}${esc(a.title || "Listing")}</div>
+        <small>${esc(a.source || "")}${a.found_at ? " · " + esc(new Date(a.found_at).toLocaleDateString()) : ""}</small></div>
+        ${a.price ? `<span class="price">${esc(a.price)}</span>` : ""}</a>`; }).join("")}</div>`;
+  }
+  $("main").innerHTML = html;
+  // everything on screen now counts as seen
+  feed.alerts.forEach(a => seenAlerts.add(a.id)); store.set("sp_seen", [...seenAlerts]); updateBadge();
+}
+
+/* ---------- One find ---------- */
+let current = null;
+function openFind(id, replace) {
+  current = finds.find(f => f.id === id); if (!current) return;
+  renderFind(); openSheet("findSheet", replace);
+}
+function renderFind() {
+  const f = current, q = (f.caption || "").trim(), w = onList(f.id), c = C();
+  $("findTitle").textContent = f.caption || "Untitled find";
+  const links = q ? searchLinks(q, f.maxPrice) : [];
+  const lensUrl = f.imageUrl ? `https://lens.google.com/uploadbyurl?url=${encodeURIComponent(f.imageUrl)}` : "";
+  $("findBody").innerHTML = `
+    <div class="hero"><img src="${esc(imgSrc(f))}" alt=""></div>
+    ${f.from ? `<p class="hint" style="margin-top:-4px">Seen on ${esc(f.from)} · saved ${esc(new Date(f.created).toLocaleDateString())}</p>` : ""}
+
+    <div class="card stack">
+      <h3>Where is it from?</h3>
+      <div class="row">
+        ${lensUrl ? `<a class="btn dark" href="${esc(lensUrl)}" target="_blank" rel="noopener">🔍 Google Lens</a>` : `<button class="btn dark" id="lensShare">🔍 Search with Google Lens</button>`}
+      </div>
+      <div class="hint">${lensUrl ? "Opens Lens on this photo." : "Opens your share menu: pick the Google app, then “Search image with Google Lens”."}</div>
+      <div><label class="f" for="fq">Describe it to search shops</label><input type="text" id="fq" value="${esc(f.caption || "")}" placeholder="e.g. Zara cream cable knit cardigan"></div>
+      ${links.length ? `<div class="links">${links.map(l => `<a class="btn small" href="${esc(l.url)}" target="_blank" rel="noopener">${esc(l.label)} ↗</a>`).join("")}</div>` : `<div class="hint">Add a description to get search buttons for Google Shopping, Vinted, eBay and Depop.</div>`}
+    </div>
+
+    <div class="card stack">
+      <h3>Alerts</h3>
+      ${f.watch ? `
+        <div>${w ? `<span class="pill ok">On the alert list</span> <span class="hint">checked daily on eBay, Vinted and Depop${w.max_price ? `, up to ${esc(c.cur)}${esc(w.max_price)}` : ""}</span>`
+                   : `<span class="pill wait">Not on the alert list yet</span>`}</div>
+        ${!w || w.query !== q || String(w.max_price || "") !== String(f.maxPrice || "") ? `
+          <div class="hint">${w ? "You changed the search since it was added. " : ""}Copy this and paste it to Claude in your Spotted thread. It gets added to the daily check.</div>
+          <button class="btn primary" id="copyReq">Copy alert request</button>` : ""}
+        <div class="row"><input type="number" id="maxPrice" min="0" inputmode="decimal" placeholder="Max price ${esc(c.cur)} (optional)" value="${esc(f.maxPrice || "")}" style="flex:1"><button class="btn" id="stopWatch">Stop</button></div>
+      ` : `
+        <div class="hint">Get told when it turns up second hand or back in stock.</div>
+        <button class="btn primary" id="watchBtn" ${q ? "" : "disabled"}>🔔 Alert me when it’s listed</button>
+        ${q ? "" : `<div class="hint">Add a description first.</div>`}`}
+    </div>
+
+    <div class="card">
+      <h3>Notes & leads</h3>
+      <div id="notes">${(f.notes || []).length ? f.notes.map((n, i) => `<div class="note"><div>${esc(n.text)}</div>${safeUrl(n.link) ? `<a href="${esc(safeUrl(n.link))}" target="_blank" rel="noopener">${esc(n.link)}</a>` : ""}<div><small>${esc(new Date(n.at).toLocaleDateString())} · <a href="#" data-delnote="${i}">remove</a></small></div></div>`).join("") : `<p class="hint" style="margin:0 0 8px">Jot down what you learn, like “Zara, AW24 collection” or a shop link.</p>`}</div>
+      <div class="stack" style="margin-top:8px">
+        <input type="text" id="noteText" placeholder="e.g. Someone said it’s Mango, 2023">
+        <input type="url" id="noteLink" placeholder="Link (optional)">
+        <button class="btn" id="addNote">Add note</button>
+      </div>
+    </div>
+
+    <div class="card stack">
+      <h3>Album</h3>
+      <select id="moveAlbum">${albums.map(a => `<option value="${esc(a.id)}" ${a.id === f.albumId ? "selected" : ""}>${esc(a.name)}</option>`).join("")}</select>
+    </div>`;
+
+  const fq = $("fq");
+  fq.onchange = async () => { f.caption = fq.value.trim(); await put("finds", f); renderFind(); render(); };
+  $("lensShare") && ($("lensShare").onclick = () => shareToLens(f));
+  $("watchBtn") && ($("watchBtn").onclick = async () => { f.watch = true; await put("finds", f); renderFind(); render(); });
+  $("stopWatch") && ($("stopWatch").onclick = async () => { f.watch = false; await put("finds", f); renderFind(); render(); if (onList(f.id)) toast("Tell Claude to remove it from the alert list too"); });
+  $("maxPrice") && ($("maxPrice").onchange = async e => { const v = parseFloat(e.target.value); f.maxPrice = isFinite(v) && v > 0 ? v : null; await put("finds", f); renderFind(); });
+  $("copyReq") && ($("copyReq").onclick = () => copyRequest(f));
+  $("addNote").onclick = async () => {
+    const text = $("noteText").value.trim(), link = $("noteLink").value.trim();
+    if (!text && !link) return;
+    if (link && !safeUrl(link)) return toast("That link doesn't look right");
+    (f.notes ||= []).push({ text, link, at: Date.now() }); await put("finds", f); renderFind();
+  };
+  $("notes").querySelectorAll("[data-delnote]").forEach(a => a.onclick = async e => { e.preventDefault(); f.notes.splice(+a.dataset.delnote, 1); await put("finds", f); renderFind(); });
+  $("moveAlbum").onchange = async e => { f.albumId = e.target.value; await put("finds", f); render(); toast("Moved"); };
+}
+async function shareToLens(f) {
+  try {
+    if (f.blob && navigator.canShare) {
+      const file = new File([f.blob], "spotted.jpg", { type: f.blob.type || "image/jpeg" });
+      if (navigator.canShare({ files: [file] })) { await navigator.share({ files: [file] }); return; }
+    }
+  } catch (e) { if (e.name === "AbortError") return; }
+  window.open("https://lens.google.com/", "_blank", "noopener");
+  toast("Upload the photo on the Lens page");
+}
+async function copyRequest(f) {
+  const c = C();
+  const req = { id: f.id, query: (f.caption || "").trim(), max_price: f.maxPrice || null, currency: c.cur, country, ...(f.imageUrl ? { image_url: f.imageUrl } : {}) };
+  const text = `Add this to my Spotted alert list:\n${JSON.stringify(req)}`;
+  try { await navigator.clipboard.writeText(text); toast("Copied. Paste it to Claude in your Spotted thread"); }
+  catch { prompt("Copy this and send it to Claude:", text); }
+}
+
+/* ---------- Add ---------- */
+let pending = null;
+function fillAlbumSelect() {
+  $("albumSel").innerHTML = albums.map(a => `<option value="${esc(a.id)}">${esc(a.name)}</option>`).join("") + `<option value="__new">+ New album…</option>`;
+  const pre = albums.find(a => a.id === albumFilter); if (pre) $("albumSel").value = pre.id;
+}
+function resetAdd() {
+  pending = null; $("file").value = ""; $("imgUrl").value = ""; $("caption").value = ""; $("from").value = ""; $("newAlbum").value = ""; $("newAlbum").hidden = true;
+  $("dropInner").innerHTML = `<b>Add a photo or screenshot</b><div class="hint">From your camera roll, e.g. an Instagram screenshot</div>`;
+  fillAlbumSelect();
+}
+$("file").onchange = async e => {
+  const file = e.target.files[0]; if (!file) return;
+  pending = await shrink(file);
+  $("dropInner").innerHTML = `<img src="${URL.createObjectURL(pending)}" alt=""><div class="hint" style="margin-top:8px">Tap to change</div>`;
+};
+$("albumSel").onchange = e => { $("newAlbum").hidden = e.target.value !== "__new"; if (!$("newAlbum").hidden) $("newAlbum").focus(); };
+$("saveFind").onclick = async () => {
+  const url = safeUrl($("imgUrl").value.trim());
+  if (!pending && !url) return toast("Add a photo first");
+  let albumId = $("albumSel").value;
+  if (albumId === "__new") {
+    const name = $("newAlbum").value.trim(); if (!name) return toast("Name the new album");
+    const a = { id: uid(), name, created: Date.now() }; await put("albums", a); albums.push(a); albumId = a.id;
+  }
+  const f = { id: uid(), created: Date.now(), albumId, caption: $("caption").value.trim(), from: $("from").value.trim(), notes: [], watch: false,
+              ...(pending ? { blob: pending } : { imageUrl: url }) };
+  await put("finds", f); finds.unshift(f);
+  tab = "album"; render(); openFind(f.id, true);
+};
+
+/* ---------- Settings ---------- */
+function renderSettings() {
+  $("country").innerHTML = Object.entries(COUNTRIES).map(([k, v]) => `<option value="${k}" ${k === country ? "selected" : ""}>${esc(v.name)}</option>`).join("");
+  $("albumAdmin").innerHTML = albums.map(a => `<div class="row" style="align-items:center;margin-bottom:8px"><input type="text" value="${esc(a.name)}" data-rename="${esc(a.id)}" style="flex:1"><button class="btn small" data-delalbum="${esc(a.id)}">Delete</button></div>`).join("") +
+    `<div class="row"><input type="text" id="addAlbumName" placeholder="New album" style="flex:1"><button class="btn small" id="addAlbum">Add</button></div>`;
+  $("ver").textContent = `Spotted ${VERSION} · ${finds.length} saved · photos are stored on this device`;
+  $("albumAdmin").querySelectorAll("[data-rename]").forEach(i => i.onchange = async () => { const a = albums.find(x => x.id === i.dataset.rename); a.name = i.value.trim() || a.name; await put("albums", a); render(); });
+  $("albumAdmin").querySelectorAll("[data-delalbum]").forEach(b => b.onclick = async () => {
+    if (albums.length < 2) return toast("Keep at least one album");
+    const a = albums.find(x => x.id === b.dataset.delalbum), n = finds.filter(f => f.albumId === a.id).length;
+    if (n && !confirm(`Delete “${a.name}”? Its ${n} photo${n > 1 ? "s" : ""} move to “${albums.find(x => x.id !== a.id).name}”.`)) return;
+    const to = albums.find(x => x.id !== a.id).id;
+    for (const f of finds.filter(f => f.albumId === a.id)) { f.albumId = to; await put("finds", f); }
+    await del("albums", a.id); albums = albums.filter(x => x.id !== a.id); renderSettings(); render();
+  });
+  $("addAlbum").onclick = async () => { const name = $("addAlbumName").value.trim(); if (!name) return; const a = { id: uid(), name, created: Date.now() }; await put("albums", a); albums.push(a); renderSettings(); render(); };
+}
+$("country").onchange = e => { country = e.target.value; store.set("sp_country", country); toast("Saved"); };
+const blobToData = b => new Promise(r => { const fr = new FileReader(); fr.onload = () => r(fr.result); fr.readAsDataURL(b); });
+$("exportBtn").onclick = async () => {
+  const out = { app: "spotted", version: 1, exported: new Date().toISOString(), albums,
+    finds: await Promise.all(finds.map(async f => { const { blob, ...rest } = f; return blob ? { ...rest, image: await blobToData(blob) } : rest; })) };
+  const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([JSON.stringify(out)], { type: "application/json" }));
+  a.download = `spotted-backup-${new Date().toISOString().slice(0, 10)}.json`; a.click(); toast("Backup saved");
+};
+$("importFile").onchange = async e => {
+  const file = e.target.files[0]; if (!file) return;
+  try {
+    const data = JSON.parse(await file.text()); if (data.app !== "spotted") throw 0;
+    for (const a of data.albums || []) await put("albums", { id: String(a.id), name: String(a.name), created: +a.created || Date.now() });
+    for (const f of data.finds || []) {
+      const { image, ...rest } = f;
+      if (image && /^data:image\//.test(image)) rest.blob = await (await fetch(image)).blob();
+      await put("finds", rest);
+    }
+    await load(); render(); renderSettings(); toast(`Restored ${(data.finds || []).length} finds`);
+  } catch { toast("That isn't a Spotted backup"); }
+  e.target.value = "";
+};
+
+/* ---------- Sheets & wiring ---------- */
+function openSheet(id, replace) {
+  document.querySelectorAll(".sheet.open").forEach(s => s.classList.remove("open"));
+  $(id).classList.add("open"); document.body.style.overflow = "hidden";
+  if (replace && history.state?.sheet) history.replaceState({ sheet: id }, ""); else history.pushState({ sheet: id }, "");
+}
+function closeSheets(fromPop) { const was = document.querySelector(".sheet.open"); document.querySelectorAll(".sheet.open").forEach(s => s.classList.remove("open")); document.body.style.overflow = ""; if (was && !fromPop && history.state?.sheet) history.back(); }
+window.addEventListener("popstate", () => closeSheets(true));
+document.querySelectorAll("[data-close]").forEach(b => b.onclick = () => closeSheets());
+$("addBtn").onclick = () => { resetAdd(); openSheet("addSheet"); };
+$("settingsBtn").onclick = () => { renderSettings(); openSheet("setSheet"); };
+$("delFind").onclick = async () => {
+  if (!current || !confirm("Delete this find?")) return;
+  await del("finds", current.id); finds = finds.filter(f => f.id !== current.id); closeSheets(); render();
+  if (onList(current.id)) toast("Tell Claude to remove it from the alert list too");
+};
+document.querySelectorAll("nav.tabs [data-tab]").forEach(b => b.onclick = () => { tab = b.dataset.tab; render(); window.scrollTo(0, 0); });
+$("main").addEventListener("click", e => {
+  const a = e.target.closest("[data-album]"); if (a) { albumFilter = a.dataset.album; store.set("sp_album", albumFilter); render(); return; }
+  const f = e.target.closest("[data-find]"); if (f) openFind(f.dataset.find);
+});
+document.addEventListener("visibilitychange", () => { if (!document.hidden) loadFeed().then(() => { if (tab === "alerts") render(); }); });
+
+(async () => {
+  db = await openDB(); await load(); render(); await loadFeed(); render();
+  navigator.storage?.persist?.().catch(() => {});
+  if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("sw.js").catch(() => {});
+})();
+</script>
+</body>
+</html>
