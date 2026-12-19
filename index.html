@@ -139,6 +139,13 @@ details summary{cursor:pointer;color:var(--mute)}
       <div class="hint">Sets which Google, Vinted and eBay sites the search buttons open.</div>
     </div>
     <div class="card stack">
+      <h3>Photo search</h3>
+      <div class="hint">Lets “Find where it’s sold” show Google Lens results inside the app.</div>
+      <input type="url" id="helperUrl" placeholder="Helper address (https://…workers.dev)">
+      <input type="password" id="helperPass" placeholder="Passcode" autocomplete="off">
+      <button class="btn small" id="saveHelper">Save</button>
+    </div>
+    <div class="card stack">
       <h3>Backup</h3>
       <div class="hint">Your albums live only on this phone for now. Save a backup now and then, or before switching phones.</div>
       <div class="row"><button class="btn" id="exportBtn">Save backup</button><label class="btn">Restore backup<input type="file" id="importFile" accept="application/json,.json" hidden></label></div>
@@ -174,6 +181,14 @@ const COUNTRIES = {
   ie: { name: "Ireland", google: "google.ie", vinted: "vinted.ie", ebay: "ebay.ie", cur: "€" },
   us: { name: "United States", google: "google.com", vinted: "vinted.com", ebay: "ebay.com", cur: "$" },
 };
+const DEFAULT_HELPER = "";
+let helper = store.get("sp_helper", { url: DEFAULT_HELPER, pass: "" });
+if (!helper.url) helper.url = DEFAULT_HELPER;
+// One-tap setup link: …/spotted/#setup=<passcode>  (keeps the passcode out of the public code)
+if (location.hash.startsWith("#setup=")) {
+  helper.pass = decodeURIComponent(location.hash.slice(7)); store.set("sp_helper", helper);
+  history.replaceState(null, "", location.pathname); setTimeout(() => toast("Photo search is set up"), 300);
+}
 let country = store.get("sp_country", (navigator.language || "").toLowerCase().startsWith("es") ? "es" : "uk");
 const C = () => COUNTRIES[country] || COUNTRIES.uk;
 function searchLinks(q, max) {
@@ -301,10 +316,12 @@ function renderFind() {
 
     <div class="card stack">
       <h3>Where is it from?</h3>
+      ${f.blob ? `<button class="btn dark" id="photoSearch" style="width:100%">🔍 ${f.results ? "Search again" : "Find where it’s sold"}</button>` : ""}
+      <div id="results">${renderResults(f)}</div>
       <div class="row">
-        ${lensUrl ? `<a class="btn dark" href="${esc(lensUrl)}" target="_blank" rel="noopener">🔍 Google Lens</a>` : `<button class="btn dark" id="lensShare">🔍 Search with Google Lens</button>`}
+        ${lensUrl ? `<a class="btn ${f.blob ? "small" : "dark"}" href="${esc(lensUrl)}" target="_blank" rel="noopener">🔍 Google Lens</a>` : `<button class="btn small" id="lensShare">Open in Google app</button>`}
       </div>
-      <div class="hint">${lensUrl ? "Opens Lens on this photo." : `In the share menu, tap the <b>Google</b> app (swipe the row of apps, or tap More). It opens Lens on the photo. No Google app? <a href="https://apps.apple.com/app/google/id284815942" target="_blank" rel="noopener">Get it free</a>, or paste the photo to Claude in your Spotted thread and Claude runs Lens for you.`}</div>
+      ${lensUrl ? "" : `<div class="hint">“Open in Google app”: in the share menu pick <b>Google</b> to see the full Lens page.</div>`}
       <div><label class="f" for="fq">Describe it to search shops</label><input type="text" id="fq" value="${esc(f.caption || "")}" placeholder="e.g. Zara cream cable knit cardigan"></div>
       ${links.length ? `<div class="links">${links.map(l => `<a class="btn small" href="${esc(l.url)}" target="_blank" rel="noopener">${esc(l.label)} ↗</a>`).join("")}</div>` : `<div class="hint">Add a description to get search buttons for Google Shopping, Vinted, eBay and Depop.</div>`}
     </div>
@@ -341,6 +358,7 @@ function renderFind() {
   const fq = $("fq");
   fq.onchange = async () => { f.caption = fq.value.trim(); await put("finds", f); renderFind(); render(); };
   $("lensShare") && ($("lensShare").onclick = () => shareToLens(f));
+  $("photoSearch") && ($("photoSearch").onclick = () => photoSearch(f));
   $("watchBtn") && ($("watchBtn").onclick = async () => { f.watch = true; await put("finds", f); renderFind(); render(); });
   $("stopWatch") && ($("stopWatch").onclick = async () => { f.watch = false; await put("finds", f); renderFind(); render(); if (onList(f.id)) toast("Tell Claude to remove it from the alert list too"); });
   $("maxPrice") && ($("maxPrice").onchange = async e => { const v = parseFloat(e.target.value); f.maxPrice = isFinite(v) && v > 0 ? v : null; await put("finds", f); renderFind(); });
@@ -353,6 +371,37 @@ function renderFind() {
   };
   $("notes").querySelectorAll("[data-delnote]").forEach(a => a.onclick = async e => { e.preventDefault(); f.notes.splice(+a.dataset.delnote, 1); await put("finds", f); renderFind(); });
   $("moveAlbum").onchange = async e => { f.albumId = e.target.value; await put("finds", f); render(); toast("Moved"); };
+}
+const MARKETS = /vinted|ebay|depop|wallapop|vestiaire|zara|mango|asos|h&m|hm\.com|uniqlo|cos|arket|&\s?other|massimo|pull&bear|bershka|stradivarius|zalando|farfetch|net-a-porter|mytheresa|selfridges|john lewis|amazon|etsy|reformation|aritzia|urban outfitters|free people|sézane|sezane|nordstrom|ssense|shein|primark|next|marks|& other stories/i;
+function rankMatches(ms) {
+  return [...ms].map((m, i) => ({ m, s: (m.price ? 2 : 0) + (MARKETS.test(`${m.source} ${m.link}`) ? 1 : 0) - i / 100 }))
+    .sort((a, b) => b.s - a.s).map(x => x.m);
+}
+function renderResults(f) {
+  if (!f.results) return "";
+  const ms = rankMatches(f.results.matches || []);
+  if (!ms.length) return `<p class="hint">No matches found for this photo. Try cropping the screenshot to just the item.</p>`;
+  const shown = ms.slice(0, 12);
+  return `<p class="hint" style="margin:0">${ms.length} places found · ${esc(new Date(f.results.at).toLocaleDateString())}. Shops and listings with prices first.</p>` +
+    shown.map(m => { const u = safeUrl(m.link); return `<a class="alert" ${u ? `href="${esc(u)}" target="_blank" rel="noopener"` : ""}>
+      ${safeUrl(m.thumbnail) ? `<img class="thumb" src="${esc(safeUrl(m.thumbnail))}" alt="" loading="lazy">` : ""}
+      <div class="t"><div>${esc(m.title || "Match")}</div><small>${esc(m.source || "")}${m.in_stock === false ? " · out of stock" : ""}</small></div>
+      ${m.price ? `<span class="price">${esc(m.price)}</span>` : ""}</a>`; }).join("") +
+    (ms.length > shown.length ? `<details><summary>${ms.length - shown.length} more</summary>${ms.slice(12).map(m => { const u = safeUrl(m.link); return u ? `<div class="note"><a href="${esc(u)}" target="_blank" rel="noopener">${esc(m.title || u)}</a> <small>${esc(m.source || "")}</small></div>` : ""; }).join("")}</details>` : "");
+}
+async function photoSearch(f) {
+  if (!helper.url || !helper.pass) { renderSettings(); openSheet("setSheet"); return toast("Set up photo search first"); }
+  const btn = $("photoSearch"); btn.disabled = true; btn.textContent = "Searching… (about 10 seconds)";
+  try {
+    let img = await shrink(f.blob, 1000);
+    if (img.size > 480000) img = await shrink(f.blob, 700);
+    const fd = new FormData(); fd.append("image", img, "photo.jpg"); fd.append("country", country === "uk" ? "gb" : country);
+    const r = await fetch(helper.url, { method: "POST", headers: { "x-passcode": helper.pass }, body: fd });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(j.error || `Search failed (${r.status})`);
+    f.results = { at: Date.now(), matches: j.matches || [] }; await put("finds", f);
+  } catch (e) { toast(e.message === "Failed to fetch" ? "Couldn't reach photo search. Check your connection." : e.message); }
+  if (current === f) renderFind();
 }
 async function shareToLens(f) {
   try {
@@ -405,6 +454,7 @@ $("saveFind").onclick = async () => {
 
 /* ---------- Settings ---------- */
 function renderSettings() {
+  $("helperUrl").value = helper.url || ""; $("helperPass").value = helper.pass || "";
   $("country").innerHTML = Object.entries(COUNTRIES).map(([k, v]) => `<option value="${k}" ${k === country ? "selected" : ""}>${esc(v.name)}</option>`).join("");
   $("albumAdmin").innerHTML = albums.map(a => `<div class="row" style="align-items:center;margin-bottom:8px"><input type="text" value="${esc(a.name)}" data-rename="${esc(a.id)}" style="flex:1"><button class="btn small" data-delalbum="${esc(a.id)}">Delete</button></div>`).join("") +
     `<div class="row"><input type="text" id="addAlbumName" placeholder="New album" style="flex:1"><button class="btn small" id="addAlbum">Add</button></div>`;
@@ -420,6 +470,7 @@ function renderSettings() {
   });
   $("addAlbum").onclick = async () => { const name = $("addAlbumName").value.trim(); if (!name) return; const a = { id: uid(), name, created: Date.now() }; await put("albums", a); albums.push(a); renderSettings(); render(); };
 }
+$("saveHelper").onclick = () => { helper = { url: safeUrl($("helperUrl").value.trim()), pass: $("helperPass").value.trim() }; store.set("sp_helper", helper); toast("Saved"); };
 $("country").onchange = e => { country = e.target.value; store.set("sp_country", country); toast("Saved"); };
 const blobToData = b => new Promise(r => { const fr = new FileReader(); fr.onload = () => r(fr.result); fr.readAsDataURL(b); });
 $("exportBtn").onclick = async () => {
@@ -444,13 +495,21 @@ $("importFile").onchange = async e => {
 };
 
 /* ---------- Sheets & wiring ---------- */
+const sheetStack = [];
 function openSheet(id, replace) {
-  document.querySelectorAll(".sheet.open").forEach(s => s.classList.remove("open"));
-  $(id).classList.add("open"); document.body.style.overflow = "hidden";
+  if (replace && sheetStack.length) { $(sheetStack.pop()).classList.remove("open"); }
+  const el = $(id); el.classList.add("open"); el.style.zIndex = 20 + sheetStack.length; sheetStack.push(id);
+  document.body.style.overflow = "hidden";
   if (replace && history.state?.sheet) history.replaceState({ sheet: id }, ""); else history.pushState({ sheet: id }, "");
 }
-function closeSheets(fromPop) { const was = document.querySelector(".sheet.open"); document.querySelectorAll(".sheet.open").forEach(s => s.classList.remove("open")); document.body.style.overflow = ""; if (was && !fromPop && history.state?.sheet) history.back(); }
-window.addEventListener("popstate", () => closeSheets(true));
+function closeSheets(fromPop, all) {
+  const n = all ? sheetStack.length : Math.min(1, sheetStack.length);
+  for (let i = 0; i < n; i++) $(sheetStack.pop()).classList.remove("open");
+  if (!sheetStack.length) document.body.style.overflow = "";
+  if (!fromPop && n) { ignorePops += 1; history.go(-n); }
+}
+let ignorePops = 0;
+window.addEventListener("popstate", () => { if (ignorePops) { ignorePops--; return; } closeSheets(true); });
 document.querySelectorAll("[data-close]").forEach(b => b.onclick = () => closeSheets());
 $("addBtn").onclick = () => { resetAdd(); openSheet("addSheet"); };
 $("settingsBtn").onclick = () => { renderSettings(); openSheet("setSheet"); };
