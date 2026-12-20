@@ -181,7 +181,7 @@ const COUNTRIES = {
   ie: { name: "Ireland", google: "google.ie", vinted: "vinted.ie", ebay: "ebay.ie", cur: "€" },
   us: { name: "United States", google: "google.com", vinted: "vinted.com", ebay: "ebay.com", cur: "$" },
 };
-const DEFAULT_HELPER = "";
+const DEFAULT_HELPER = "https://spotted-search.spotted-c676ec.workers.dev/";
 let helper = store.get("sp_helper", { url: DEFAULT_HELPER, pass: "" });
 if (!helper.url) helper.url = DEFAULT_HELPER;
 // One-tap setup link: …/spotted/#setup=<passcode>  (keeps the passcode out of the public code)
